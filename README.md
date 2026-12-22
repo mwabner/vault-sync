@@ -1,0 +1,161 @@
+# vault-sync
+
+Sync an Obsidian vault between iPhone, Mac and your own server – with a full Git history on GitHub.
+No iCloud, no paid sync, no complicated plugin setup.
+
+```
+  iPhone ─┐                                   ┌─ GitHub (history, backup, AI agents)
+          ├── WebDAV ── your server ── Git ───┤
+  Mac ────┘                                   └─ NAS (nightly .tar.gz backup)
+```
+
+**Why this exists.** Obsidian sync plugins are powerful, but setting them up on a phone is painful:
+long forms, tokens, cryptic errors. Here the phone needs exactly one plugin and you fill in four fields once
+on the Mac – the phone just scans a QR code. Everything clever happens on the server, where you can see it,
+test it and fix it.
+
+> 🇩🇪 **Kurz auf Deutsch:** Ein kleiner WebDAV-Server auf deinem Heimserver ist die einzige Sync-Stelle für
+> iPhone und Mac. Ein Skript sichert alle paar Minuten jede Änderung in Git und gleicht mit GitHub ab.
+> Am Handy wird nur ein QR-Code gescannt. Anleitung unten, Schritt für Schritt.
+
+---
+
+## What you need
+
+| Where | What |
+|---|---|
+| Server (Linux, e.g. ZimaOS, Debian, Unraid) | Docker, `git`, `python3`, `flock` |
+| GitHub | a **private** repository for your notes, and a deploy key with write access |
+| Phone and Mac | Obsidian + the community plugin **Remotely Save** |
+| Away from home | a VPN into your home network (WireGuard, Tailscale, your NAS's VPN app). The WebDAV server is never exposed to the internet. |
+
+## How it works (in one minute)
+
+1. **WebDAV container** (`compose.yml`) – serves only the notes folder of a Git clone. Phone and Mac read and write here.
+2. **`sync.sh`** – runs every 5 minutes on the server:
+   1. renames Apple-style file names to the standard form (see *Umlauts* below),
+   2. commits every change,
+   3. fetches GitHub and puts the server's commit on top,
+   4. pushes.
+
+   If the same line was changed in two places, it **stops and changes nothing**. You fix it once, by hand.
+3. **`backup.sh`** – once a night, a dated `.tar.gz` of the whole clone (including history) to your NAS.
+
+Nothing is ever force-pushed or deleted to "make it work".
+
+---
+
+## Setup
+
+### 1. Server: clone your notes
+
+```bash
+git clone git@github.com:YOU/your-notes.git /srv/vault-repo
+```
+
+Use a deploy key with write access for this one repository (GitHub → repository → Settings → Deploy keys).
+
+### 2. Server: get vault-sync and fill in `.env`
+
+```bash
+git clone https://github.com/YOU/vault-sync.git /srv/vault-sync
+cd /srv/vault-sync
+cp .env.example .env
+chmod 600 .env
+nano .env
+```
+
+Every line in `.env.example` is explained there. The important ones:
+
+- `REPO_DIR` – the clone from step 1
+- `VAULT_SUBDIR` – folder inside the clone that holds the notes (empty if the notes are at the top)
+- `BIND_IP` – your server's **LAN** address. Never `0.0.0.0` on a machine reachable from the internet.
+- `WEBDAV_USER`, `WEBDAV_PASSWORD` – a long random password, e.g. `openssl rand -base64 24`
+- `FILE_UID`, `FILE_GID` – owner of the note files (`stat -c '%u %g' /srv/vault-repo`)
+
+### 3. Server: start WebDAV and test it
+
+```bash
+docker compose up -d
+curl -u "$USER_FROM_ENV:$PASSWORD_FROM_ENV" -X PROPFIND http://BIND_IP:8090/ -H "Depth: 1" | head
+```
+
+You should see XML that lists your note folders.
+
+### 4. Server: run the sync every 5 minutes
+
+Run it once by hand first:
+
+```bash
+/srv/vault-sync/sync.sh
+```
+
+Then schedule it – pick **one**:
+
+- **cron:** `*/5 * * * * /srv/vault-sync/sync.sh >> /var/log/vault-sync.log 2>&1`
+- **Cronicle / any job runner:** a shell job with `/srv/vault-sync/sync.sh`, every 5 minutes. A red job means: read the last lines of its log.
+- **Backup:** `30 3 * * * /srv/vault-sync/backup.sh`
+
+### 5. Mac: connect Obsidian (once)
+
+1. Obsidian → Settings → Community plugins → Browse → **Remotely Save** → Install → Enable.
+2. Remotely Save settings:
+   - **Remote service:** WebDAV
+   - **Server address:** `http://BIND_IP:8090/`
+   - **Username / Password:** from `.env`
+   - **Auth type:** basic
+3. Click **Check connectivity** → must say *Great! The webdav server can be accessed.*
+4. **Schedule for auto run:** every 5 minutes. **Sync on save:** on.
+5. Click the sync icon once and wait until it is done.
+
+> Turn **off** any other sync for this vault (iCloud folder, Obsidian Sync, Obsidian Git).
+> Two syncs at the same time is the most common cause of lost or doubled notes.
+
+### 6. iPhone: scan, done
+
+1. Create an **empty** vault in Obsidian with **exactly the same name** as on the Mac. Store it *on this iPhone*, not in iCloud.
+2. Install and enable **Remotely Save** (same as on the Mac).
+3. On the **Mac**: Remotely Save settings → *Import and Export Settings* → **Get QR Code**.
+4. On the **iPhone**: scan it with the normal camera app, tap the link, confirm in Obsidian.
+5. Tap the sync icon. Done.
+
+The QR code contains the password. Don't photograph it or share it.
+
+---
+
+## Umlauts and other accents
+
+macOS and iOS often store `Übersicht.md` as `U` + `¨` (called NFD); Linux and Git store `Ü` (called NFC).
+For Git these are two different files, and you end up with twins.
+`nfc_names.py` renames every NFD name to NFC before each commit. If both forms already exist, it renames
+nothing, prints the path, and the sync stops so you can merge the two files by hand.
+
+## When something goes wrong
+
+| Message | Meaning | What to do |
+|---|---|---|
+| `KONFLIKT: Dieselbe Stelle …` | The same lines were changed on the server and on GitHub. Nothing was overwritten. | `cd $REPO_DIR && git status`, merge the file, `git add`, `git commit`, run `sync.sh` again. |
+| `Beide Schreibweisen vorhanden …` | A note exists as NFC *and* NFD. | Compare the two files, keep one, delete the other, run `sync.sh` again. |
+| `GitHub nicht erreichbar` | Network or key problem. Your changes are safe on the server. | Check `ssh -T git@github.com`. The next run catches up. |
+| Phone: *Network error*, Mac works | CORS or VPN. | Are you on the VPN? Is `webdav.yml` unchanged? |
+| Files on the server belong to the wrong user | `FILE_UID`/`FILE_GID` don't match. | `chown -R UID:GID $REPO_DIR` and fix `.env`. |
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests   # file-name normalisation
+bash tests/test_sync.sh                 # full sync against a local fake GitHub
+```
+
+The sync test covers: first push, changes on both sides, NFD names, and a real conflict (must stop and keep both versions).
+
+## Security
+
+- WebDAV listens on your LAN address only. Use a VPN from outside.
+- `.env` holds the WebDAV password: `chmod 600`, never committed (`.gitignore`).
+- The notes repository on GitHub should be private.
+- The WebDAV container runs as the file owner, not as root.
+
+## License
+
+MIT, see `LICENSE`.

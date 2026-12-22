@@ -1,0 +1,16 @@
+# WebDAV server for the vault. Obsidian on phone and Mac connects here.
+# Start: docker compose up -d     Stop: docker compose down
+services:
+  webdav:
+    image: ghcr.io/hacdias/webdav:latest   # shortcut: pin a release tag once tested
+    restart: unless-stopped
+    user: "${FILE_UID:-1000}:${FILE_GID:-1000}"   # same owner as the vault files, no permission trouble
+    command: ["-c", "/config.yml"]
+    environment:
+      WEBDAV_USER: ${WEBDAV_USER}
+      WEBDAV_PASSWORD: ${WEBDAV_PASSWORD}
+    volumes:
+      - ./webdav.yml:/config.yml:ro
+      - ${REPO_DIR}/${VAULT_SUBDIR}:/data        # only the vault, never the .git folder
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${WEBDAV_PORT:-8090}:6060"
