@@ -75,6 +75,7 @@ Every line in `.env.example` is explained there. The important ones:
 
 - `REPO_DIR` – the clone from step 1
 - `VAULT_SUBDIR` – folder inside the clone that holds the notes (empty if the notes are at the top)
+- `VAULT_NAME` – **exactly** the name of the vault in Obsidian, on every device. Remotely Save stores a vault in a folder with its name; the server offers the notes under that name, so the plugin needs no extra settings.
 - `BIND_IP` – your server's **LAN** address. Never `0.0.0.0` on a machine reachable from the internet.
 - `WEBDAV_USER` – any name, e.g. `obsidian`
 - `FILE_UID`, `FILE_GID` – owner of the note files (`stat -c '%u %g' /srv/vault-repo`)
@@ -104,6 +105,7 @@ Then schedule it – pick **one**:
 
 ### 5. Mac: connect Obsidian (once)
 
+0. Create a new, **empty** vault named exactly like `VAULT_NAME`, stored locally (not in iCloud).
 1. Obsidian → Settings → Community plugins → Browse → **Remotely Save** → Install → Enable.
 2. Remotely Save settings:
    - **Remote service:** WebDAV
@@ -121,7 +123,7 @@ Then schedule it – pick **one**:
 
 ### 6. iPhone: scan, done
 
-1. Create an **empty** vault in Obsidian with **exactly the same name** as on the Mac. Store it *on this iPhone*, not in iCloud.
+1. Create an **empty** vault in Obsidian named exactly like `VAULT_NAME`. Store it *on this iPhone*, not in iCloud.
 2. Install and enable **Remotely Save** (same as on the Mac).
 3. On the **Mac**: Remotely Save settings → *Import and Export Settings* → **Get QR Code**.
 4. On the **iPhone**: scan it with the normal camera app, tap the link, confirm in Obsidian.

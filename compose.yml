@@ -11,6 +11,7 @@ services:
       WEBDAV_PASSWORD_HASH: ${WEBDAV_PASSWORD_HASH}   # the server only knows the hash
     volumes:
       - ./webdav.yml:/config.yml:ro
-      - ${REPO_DIR}/${VAULT_SUBDIR}:/data        # only the vault, never the .git folder
+      # only the vault, never the .git folder. Remotely Save looks for a folder named like the vault.
+      - ${REPO_DIR}/${VAULT_SUBDIR}:/data/${VAULT_NAME:?VAULT_NAME fehlt in .env}
     ports:
       - "${BIND_IP:-127.0.0.1}:${WEBDAV_PORT:-8090}:6060"
