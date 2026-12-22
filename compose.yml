@@ -8,6 +8,7 @@ services:
     command: ["-c", "/config.yml"]
     environment:
       WEBDAV_USER: ${WEBDAV_USER}
+      WD_DEBUG: ${WEBDAV_DEBUG:-false}   # true = log every request (troubleshooting)
       WEBDAV_PASSWORD_HASH: ${WEBDAV_PASSWORD_HASH}   # the server only knows the hash
     volumes:
       - ./webdav.yml:/config.yml:ro

@@ -148,6 +148,7 @@ Twin *folders* are merged automatically, as long as no file exists in both.
 | `KONFLIKT: Dieselbe Stelle …` | The same lines were changed on the server and on GitHub. Nothing was overwritten. | `cd $REPO_DIR && git status`, merge the file, `git add`, `git commit`, run `sync.sh` again. |
 | `Beide Schreibweisen vorhanden …` | A note exists as NFC *and* NFD. | Compare the two files, keep one, delete the other, run `sync.sh` again. |
 | `GitHub nicht erreichbar` | Network or key problem. Your changes are safe on the server. | Check `ssh -T git@github.com`. The next run catches up. |
+| Obsidian syncs, but nothing arrives on the server | See what the plugin really sends. | `WEBDAV_DEBUG=true docker compose up -d`, sync once, `docker compose logs webdav \| grep -E 'PUT\|MKCOL\|DELETE'`. Switch back with `docker compose up -d`. |
 | Phone: *Network error*, Mac works | CORS or VPN. | Are you on the VPN? Is `webdav.yml` unchanged? |
 | Files on the server belong to the wrong user | `FILE_UID`/`FILE_GID` don't match. | `chown -R UID:GID $REPO_DIR` and fix `.env`. |
 
