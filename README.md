@@ -24,7 +24,7 @@ test it and fix it.
 
 | Where | What |
 |---|---|
-| Server (Linux, e.g. ZimaOS, Debian, Unraid) | Docker, `git`, `python3`, `flock` |
+| Server (Linux, e.g. ZimaOS, Debian, Unraid) | Docker, `git`, `python3`, `flock` (no openssl needed) |
 | GitHub | a **private** repository for your notes, and a deploy key with write access |
 | Phone and Mac | Obsidian + the community plugin **Remotely Save** |
 | Away from home | a VPN into your home network (WireGuard, Tailscale, your NAS's VPN app). The WebDAV server is never exposed to the internet. |

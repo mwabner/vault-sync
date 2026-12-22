@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 [ -f .env ] || { echo ".env fehlt: cp .env.example .env" >&2; exit 1; }
-password="$(openssl rand -hex 16)"
+password="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
 hash="$(printf '%s\n' "$password" | docker run --rm -i ghcr.io/hacdias/webdav:latest bcrypt | tr -d '\r\n')"
 case "$hash" in \$2*) hash="{bcrypt}$hash" ;; \{bcrypt\}*) ;; *) echo "Kein bcrypt-Hash erhalten: $hash" >&2; exit 1 ;; esac
 sed -i "/^WEBDAV_PASSWORD=/d; /^WEBDAV_PASSWORD_HASH=/d" .env
