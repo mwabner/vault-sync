@@ -32,7 +32,7 @@ test it and fix it.
 ## How it works (in one minute)
 
 1. **WebDAV container** (`compose.yml`) – serves only the notes folder of a Git clone. Phone and Mac read and write here.
-2. **`sync.sh`** – runs every 5 minutes on the server:
+2. **`sync.sh`** – runs every minute on the server:
    1. renames Apple-style file names to the standard form (see *Umlauts* below),
    2. commits every change,
    3. fetches GitHub and puts the server's commit on top,
@@ -89,7 +89,7 @@ docker compose up -d
 
 It must print `207`. `000` means the container is not running: `docker compose logs webdav`.
 
-### 4. Server: run the sync every 5 minutes
+### 4. Server: run the sync every minute
 
 Run it once by hand first:
 
@@ -99,7 +99,7 @@ Run it once by hand first:
 
 Then schedule it – pick **one**:
 
-- **cron:** `*/5 * * * * /srv/vault-sync/sync.sh >> /var/log/vault-sync.log 2>&1`
+- **cron:** `* * * * * /srv/vault-sync/sync.sh >> /srv/vault-sync/logs/sync.log 2>&1` (every minute; a run without changes takes under a second)
 - **Cronicle / any job runner:** a shell job with `/srv/vault-sync/sync.sh`, every 5 minutes. A red job means: read the last lines of its log.
 - **Backup:** `30 3 * * * /srv/vault-sync/backup.sh`
 
@@ -113,7 +113,7 @@ Then schedule it – pick **one**:
    - **Username / Password:** from `.env`
    - **Auth type:** basic
 3. Click **Check connectivity** → must say *Great! The webdav server can be accessed.*
-4. **Schedule for auto run:** every 5 minutes. **Sync on save:** on.
+4. **Schedule for auto run:** every minute. **Run once on start-up:** on. **Sync on save:** on.
 5. Click the sync icon (circle with arrows, in the narrow bar on the far left) once and wait until it is done.
    Don't see it? Press **Cmd+P**, type `remotely`, choose *Remotely Save: start sync*. To show the icon:
    Settings → Appearance → *Ribbon menu configuration* → **Manage** → tick Remotely Save.
@@ -154,6 +154,11 @@ Twin *folders* are merged automatically, as long as no file exists in both.
 | Obsidian syncs, but nothing arrives on the server | See what the plugin really sends. | `WEBDAV_DEBUG=true docker compose up -d`, sync once, `docker compose logs webdav \| grep -E 'PUT\|MKCOL\|DELETE'`. Switch back with `docker compose up -d`. |
 | Phone: *Network error*, Mac works | CORS or VPN. | Are you on the VPN? Is `webdav.yml` unchanged? |
 | Files on the server belong to the wrong user | `FILE_UID`/`FILE_GID` don't match. | `chown -R UID:GID $REPO_DIR` and fix `.env`. |
+
+## Limits
+
+- **Same note, two devices, both offline:** Remotely Save (free version) keeps the version that syncs last; the other is lost on the devices. Anything that reached the server before is still in the Git history. Keep the window small: *Sync on save* on, *auto run* every minute, *sync on start-up* on, and run `sync.sh` every minute.
+- Away from home the phone syncs only with the VPN on. Notes stay editable offline and sync later.
 
 ## Tests
 
