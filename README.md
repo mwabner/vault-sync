@@ -112,7 +112,9 @@ Then schedule it – pick **one**:
    - **Auth type:** basic
 3. Click **Check connectivity** → must say *Great! The webdav server can be accessed.*
 4. **Schedule for auto run:** every 5 minutes. **Sync on save:** on.
-5. Click the sync icon once and wait until it is done.
+5. Click the sync icon (circle with arrows, in the narrow bar on the far left) once and wait until it is done.
+   Don't see it? Press **Cmd+P**, type `remotely`, choose *Remotely Save: start sync*. To show the icon:
+   Settings → Appearance → *Ribbon menu configuration* → **Manage** → tick Remotely Save.
 
 > Turn **off** any other sync for this vault (iCloud folder, Obsidian Sync, Obsidian Git).
 > Two syncs at the same time is the most common cause of lost or doubled notes.
