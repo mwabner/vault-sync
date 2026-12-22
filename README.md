@@ -65,22 +65,28 @@ chmod 600 .env
 nano .env
 ```
 
+Then create the WebDAV password. It prints the password once; the server only keeps a bcrypt hash:
+
+```bash
+./set-password.sh
+```
+
 Every line in `.env.example` is explained there. The important ones:
 
 - `REPO_DIR` – the clone from step 1
 - `VAULT_SUBDIR` – folder inside the clone that holds the notes (empty if the notes are at the top)
 - `BIND_IP` – your server's **LAN** address. Never `0.0.0.0` on a machine reachable from the internet.
-- `WEBDAV_USER`, `WEBDAV_PASSWORD` – a long random password, e.g. `openssl rand -base64 24`
+- `WEBDAV_USER` – any name, e.g. `obsidian`
 - `FILE_UID`, `FILE_GID` – owner of the note files (`stat -c '%u %g' /srv/vault-repo`)
 
 ### 3. Server: start WebDAV and test it
 
 ```bash
 docker compose up -d
-curl -u "$USER_FROM_ENV:$PASSWORD_FROM_ENV" -X PROPFIND http://BIND_IP:8090/ -H "Depth: 1" | head
+. ./.env && curl -s -o /dev/null -w "%{http_code}\n" -u "$WEBDAV_USER:$WEBDAV_PASSWORD" -X PROPFIND -H "Depth: 1" "http://$BIND_IP:$WEBDAV_PORT/"
 ```
 
-You should see XML that lists your note folders.
+It must print `207`. `000` means the container is not running: `docker compose logs webdav`.
 
 ### 4. Server: run the sync every 5 minutes
 

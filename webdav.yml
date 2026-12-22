@@ -4,14 +4,14 @@ directory: /data
 permissions: CRUD
 users:
   - username: "{env}WEBDAV_USER"
-    password: "{env}WEBDAV_PASSWORD"
+    password: "{env}WEBDAV_PASSWORD_HASH"
 
 # Obsidian on iPhone/iPad/Android runs as an app with its own origin.
 # Without these lines the phone gets "Network error" although the Mac works.
 cors:
   enabled: true
   credentials: true
-  allowed_hosts:
+  allowed_origins:
     - app://obsidian.md
     - capacitor://localhost
     - http://localhost
