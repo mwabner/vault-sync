@@ -125,11 +125,14 @@ Then schedule it – pick **one**:
 
 1. Create an **empty** vault in Obsidian named exactly like `VAULT_NAME`. Store it *on this iPhone*, not in iCloud.
 2. Install and enable **Remotely Save** (same as on the Mac).
-3. On the **Mac**: Remotely Save settings → *Import and Export Settings* → **Get QR Code**.
+3. On the **Mac**: Remotely Save settings → *Import and Export Settings* → export the **WebDAV part** (not *basic*) → a QR code appears.
+   Exporting the general part only gives "URL not supported" on the phone.
 4. On the **iPhone**: scan it with the normal camera app, tap the link, confirm in Obsidian.
 5. Tap the sync icon. Done.
 
 The QR code contains the password. Don't photograph it or share it.
+
+No luck with the QR code? Type the five fields on the phone instead (Remote service WebDAV, server address, username, password, auth type *basic*) – copy the password on the Mac, Universal Clipboard pastes it on the iPhone.
 
 ---
 
