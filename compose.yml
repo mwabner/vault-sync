@@ -13,6 +13,6 @@ services:
     volumes:
       - ./webdav.yml:/config.yml:ro
       # only the vault, never the .git folder. Remotely Save looks for a folder named like the vault.
-      - ${REPO_DIR}/${VAULT_SUBDIR}:/data/${VAULT_NAME:?VAULT_NAME fehlt in .env}
+      - ${REPO_DIR}/${VAULT_SUBDIR}:/data/${VAULT_NAME:?VAULT_NAME missing in .env}
     ports:
       - "${BIND_IP:-127.0.0.1}:${WEBDAV_PORT:-8090}:6060"
