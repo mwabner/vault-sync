@@ -29,11 +29,11 @@ def normalize(root):
             old, new = os.path.join(parent, name), os.path.join(parent, nfc)
             if not os.path.lexists(new):
                 os.rename(old, new)
-                print(f"umbenannt: {new}")
+                print(f"renamed: {new}")
             elif os.path.isdir(old) and os.path.isdir(new) and not os.path.islink(old):
                 problems += merge(old, new)
             else:
-                problems.append(f"Beide Schreibweisen vorhanden, bitte von Hand zusammenführen: {new}")
+                problems.append(f"Both spellings exist, please merge by hand: {new}")
     return problems
 
 
@@ -47,16 +47,16 @@ def merge(old, new):
         elif os.path.isdir(src) and os.path.isdir(dst) and not os.path.islink(src):
             problems += merge(src, dst)
         else:
-            problems.append(f"Beide Schreibweisen vorhanden, bitte von Hand zusammenführen: {dst}")
+            problems.append(f"Both spellings exist, please merge by hand: {dst}")
     if not os.listdir(old):
         os.rmdir(old)
-        print(f"zusammengeführt: {new}")
+        print(f"merged: {new}")
     return problems
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 2 or not os.path.isdir(sys.argv[1]):
-        sys.exit("Aufruf: nfc_names.py ORDNER")
+        sys.exit("Usage: nfc_names.py FOLDER")
     found = normalize(sys.argv[1])
     for line in found:
         print(line, file=sys.stderr)

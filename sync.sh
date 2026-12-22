@@ -14,13 +14,13 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck disable=SC1091
 [ -f "$here/.env" ] && . "$here/.env"
-: "${REPO_DIR:?REPO_DIR fehlt in .env}"
+: "${REPO_DIR:?REPO_DIR missing in .env}"
 branch="${BRANCH:-main}"
 vault="$REPO_DIR/${VAULT_SUBDIR:-}"
 
 # only one run at a time
 exec 9>"$REPO_DIR/.git/vault-sync.lock"
-flock -n 9 || { echo "Läuft bereits, dieser Lauf wird übersprungen."; exit 0; }
+flock -n 9 || { echo "Already running, skipping this run."; exit 0; }
 
 cd "$REPO_DIR"
 python3 "$here/nfc_names.py" "$vault"
@@ -28,19 +28,19 @@ python3 "$here/nfc_names.py" "$vault"
 git add -A
 if ! git diff --cached --quiet; then
     git commit -q -m "Sync vom Server $(date '+%Y-%m-%d %H:%M')"
-    echo "Lokale Änderungen übernommen."
+    echo "Committed local changes."
 fi
 
 if ! git fetch -q origin; then
-    echo "GitHub nicht erreichbar. Lokale Änderungen sind committet und gehen beim nächsten Lauf mit." >&2
+    echo "GitHub not reachable. Local changes are committed and will be pushed on the next run." >&2
     exit 1
 fi
 if git rev-parse -q --verify "origin/$branch" >/dev/null && ! git rebase -q "origin/$branch"; then
     git rebase --abort 2>/dev/null || true
-    echo "KONFLIKT: Dieselbe Stelle wurde auf dem Server und auf GitHub geändert." >&2
-    echo "Nichts wurde überschrieben. Betroffene Dateien: git -C $REPO_DIR status" >&2
+    echo "CONFLICT: the same lines were changed on the server and on GitHub." >&2
+    echo "Nothing was overwritten. See affected files with: git -C $REPO_DIR status" >&2
     exit 1
 fi
 
 git push -q origin "HEAD:$branch"
-echo "Synchron mit GitHub: $(git rev-parse --short HEAD)"
+echo "In sync with GitHub: $(git rev-parse --short HEAD)"
