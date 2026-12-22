@@ -135,6 +135,7 @@ macOS and iOS often store `Übersicht.md` as `U` + `¨` (called NFD); Linux and 
 For Git these are two different files, and you end up with twins.
 `nfc_names.py` renames every NFD name to NFC before each commit. If both forms already exist, it renames
 nothing, prints the path, and the sync stops so you can merge the two files by hand.
+Twin *folders* are merged automatically, as long as no file exists in both.
 
 ## When something goes wrong
 

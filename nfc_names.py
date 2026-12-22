@@ -27,11 +27,30 @@ def normalize(root):
             if nfc == name:
                 continue
             old, new = os.path.join(parent, name), os.path.join(parent, nfc)
-            if os.path.lexists(new):
+            if not os.path.lexists(new):
+                os.rename(old, new)
+                print(f"umbenannt: {new}")
+            elif os.path.isdir(old) and os.path.isdir(new) and not os.path.islink(old):
+                problems += merge(old, new)
+            else:
                 problems.append(f"Beide Schreibweisen vorhanden, bitte von Hand zusammenführen: {new}")
-                continue
-            os.rename(old, new)
-            print(f"umbenannt: {new}")
+    return problems
+
+
+def merge(old, new):
+    """Move the content of folder old into its twin new. Never overwrites a file."""
+    problems = []
+    for name in os.listdir(old):
+        src, dst = os.path.join(old, name), os.path.join(new, name)
+        if not os.path.lexists(dst):
+            os.rename(src, dst)
+        elif os.path.isdir(src) and os.path.isdir(dst) and not os.path.islink(src):
+            problems += merge(src, dst)
+        else:
+            problems.append(f"Beide Schreibweisen vorhanden, bitte von Hand zusammenführen: {dst}")
+    if not os.listdir(old):
+        os.rmdir(old)
+        print(f"zusammengeführt: {new}")
     return problems
 
 

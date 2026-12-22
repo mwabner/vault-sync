@@ -39,6 +39,22 @@ class NormalizeTest(unittest.TestCase):
         self.assertEqual(len(problems), 1)
         self.assertEqual(sorted(os.listdir(self.root)), sorted([NFD + ".md", NFC + ".md"]))
 
+    def test_twin_folders_are_merged(self):
+        self.write(NFD, "a.md", text="a")
+        self.write(NFC, "b.md", text="b")
+        self.assertEqual(normalize(self.root), [])
+        self.assertEqual(os.listdir(self.root), [NFC])
+        self.assertEqual(sorted(os.listdir(os.path.join(self.root, NFC))), ["a.md", "b.md"])
+
+    def test_twin_folders_with_same_file_keep_both(self):
+        self.write(NFD, "a.md", text="alt")
+        self.write(NFC, "a.md", text="neu")
+        self.assertEqual(len(normalize(self.root)), 1)
+        with open(os.path.join(self.root, NFC, "a.md")) as f:
+            self.assertEqual(f.read(), "neu")
+        with open(os.path.join(self.root, NFD, "a.md")) as f:
+            self.assertEqual(f.read(), "alt")
+
     def test_git_folder_is_ignored(self):
         self.write(".git", NFD)
         self.assertEqual(normalize(self.root), [])
