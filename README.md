@@ -105,6 +105,15 @@ Then schedule it – pick **one**:
 - **Cronicle / any job runner:** a shell job with `/srv/vault-sync/sync.sh`, every 5 minutes. A red job means: read the last lines of its log.
 - **Backup:** `30 3 * * * /srv/vault-sync/backup.sh`
 
+### Optional: get a push message when the sync stops
+
+`check.sh` sends a message to your phone via [ntfy](https://ntfy.sh) when the last successful sync is older than 15 minutes – at most once an hour, and once more when it works again.
+
+1. Install the **ntfy** app (iOS/Android) and subscribe to a topic with a secret name, e.g. the output of `python3 -c "import secrets;print('vault-sync-'+secrets.token_hex(8))"`. Anyone who knows the name can read the messages, so keep it secret.
+2. Put the same name into `.env` as `NTFY_TOPIC=`.
+3. cron, every 15 minutes: `*/15 * * * * /srv/vault-sync/check.sh`
+4. Test it once: `touch -d '-1 hour' /srv/vault-sync/.last-ok && /srv/vault-sync/check.sh` – the phone should ring; the next sync clears it again.
+
 ### 5. Mac: connect Obsidian (once)
 
 0. Create a new, **empty** vault named exactly like `VAULT_NAME`, stored locally (not in iCloud).

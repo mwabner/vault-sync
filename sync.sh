@@ -58,3 +58,4 @@ fi
 
 git push -q origin "HEAD:$branch"
 echo "In sync with GitHub: $(git rev-parse --short HEAD)"
+touch "$here/.last-ok"   # read by check.sh

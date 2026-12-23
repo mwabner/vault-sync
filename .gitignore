@@ -2,3 +2,5 @@
 *.part
 __pycache__/
 logs/
+.last-ok
+.last-alert
