@@ -105,6 +105,15 @@ Then schedule it – pick **one**:
 - **Cronicle / any job runner:** a shell job with `/srv/vault-sync/sync.sh`, every 5 minutes. A red job means: read the last lines of its log.
 - **Backup:** `30 3 * * * /srv/vault-sync/backup.sh`
 
+### Optional: get a push message when the sync stops
+
+`check.sh` sends a message to your phone via [ntfy](https://ntfy.sh) when the last successful sync is older than 15 minutes – at most once an hour, and once more when it works again.
+
+1. Install the **ntfy** app (iOS/Android) and subscribe to a topic with a secret name, e.g. the output of `python3 -c "import secrets;print('vault-sync-'+secrets.token_hex(8))"`. Anyone who knows the name can read the messages, so keep it secret.
+2. Put the same name into `.env` as `NTFY_TOPIC=`.
+3. cron, every 15 minutes: `*/15 * * * * /srv/vault-sync/check.sh`
+4. Test it once: `touch -d '-1 hour' /srv/vault-sync/.last-ok && /srv/vault-sync/check.sh` – the phone should ring; the next sync clears it again.
+
 ### 5. Mac: connect Obsidian (once)
 
 0. Create a new, **empty** vault named exactly like `VAULT_NAME`, stored locally (not in iCloud).
@@ -155,6 +164,9 @@ Twin *folders* are merged automatically, as long as no file exists in both.
 | `GitHub not reachable` | Network or key problem. Your changes are safe on the server. | Check `ssh -T git@github.com`. The next run catches up. |
 | Obsidian syncs, but nothing arrives on the server | See what the plugin really sends. | `WEBDAV_DEBUG=true docker compose up -d`, sync once, `docker compose logs webdav \| grep -E 'PUT\|MKCOL\|DELETE'`. Switch back with `docker compose up -d`. |
 | Phone: *Network error*, Mac works | CORS or VPN. | Are you on the VPN? Is `webdav.yml` unchanged? |
+| `Refusing to run as uid …` | `sync.sh` was started as another user than the repository owner (typically `sudo`). | Run it from the owner's crontab, never with `sudo`. |
+| `Files in .git not owned by uid …` | An earlier run as root left root-owned files behind. | Run the `chown` command shown in the message, once. |
+| `Permission denied` on `$REPO_DIR` | A parent folder is not accessible (e.g. another app resets its folder to `700`). | Keep the repository outside other apps' data folders and mount it into them instead. |
 | Files on the server belong to the wrong user | `FILE_UID`/`FILE_GID` don't match. | `chown -R UID:GID $REPO_DIR` and fix `.env`. |
 
 ## Limits

@@ -18,6 +18,20 @@ here="$(cd "$(dirname "$0")" && pwd)"
 branch="${BRANCH:-main}"
 vault="$REPO_DIR/${VAULT_SUBDIR:-}"
 
+# Run only as the owner of the repository. A run as root (e.g. via sudo) leaves root-owned
+# files in .git, and every later run as the normal user fails with "Permission denied".
+owner="$(stat -c %u "$REPO_DIR/.git")"
+if [ "$(id -u)" != "$owner" ]; then
+    echo "Refusing to run as uid $(id -u): $REPO_DIR belongs to uid $owner. Run as that user, not with sudo." >&2
+    exit 1
+fi
+foreign="$(find "$REPO_DIR/.git" ! -user "$owner" 2>/dev/null | head -5)"
+if [ -n "$foreign" ]; then
+    echo "Files in .git not owned by uid $owner (fix with: sudo chown -R $owner $REPO_DIR/.git):" >&2
+    echo "$foreign" >&2
+    exit 1
+fi
+
 # only one run at a time
 exec 9>"$REPO_DIR/.git/vault-sync.lock"
 flock -n 9 || { echo "Already running, skipping this run."; exit 0; }
@@ -44,3 +58,4 @@ fi
 
 git push -q origin "HEAD:$branch"
 echo "In sync with GitHub: $(git rev-parse --short HEAD)"
+touch "$here/.last-ok"   # read by check.sh

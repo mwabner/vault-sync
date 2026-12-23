@@ -7,3 +7,4 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 -m unittest discover -s tests -v
       - run: bash tests/test_sync.sh
+      - run: bash tests/test_check.sh
