@@ -40,4 +40,18 @@ if run >/dev/null 2>&1; then fail "conflict not detected"; fi
 [ "$(git -C "$tmp/server" show HEAD:vault/a.md)" = server ] || fail "server version lost"
 [ -z "$(ls "$tmp/server/.git" | grep -i rebase || true)" ] || fail "rebase left behind"
 
+# 5. wrong owner -> refuses, and says why (needs root to change owners)
+if [ "$(id -u)" = 0 ]; then
+    chown 12345 "$tmp/server/.git"
+    out="$(run 2>&1)" && fail "ran in a repo owned by someone else"
+    echo "$out" | grep -q "Refusing" || fail "no clear message for wrong owner"
+    chown 0 "$tmp/server/.git"; touch "$tmp/server/.git/x"; chown 12345 "$tmp/server/.git/x"
+    out="$(run 2>&1)" && fail "ran with foreign files in .git"
+    echo "$out" | grep -q "not owned" || fail "no clear message for foreign files"
+    rm "$tmp/server/.git/x"
+    echo "OK: owner checks passed"
+else
+    echo "SKIP: owner checks need root"
+fi
+
 echo "OK: all 4 sync tests passed"

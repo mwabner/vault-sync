@@ -155,6 +155,9 @@ Twin *folders* are merged automatically, as long as no file exists in both.
 | `GitHub not reachable` | Network or key problem. Your changes are safe on the server. | Check `ssh -T git@github.com`. The next run catches up. |
 | Obsidian syncs, but nothing arrives on the server | See what the plugin really sends. | `WEBDAV_DEBUG=true docker compose up -d`, sync once, `docker compose logs webdav \| grep -E 'PUT\|MKCOL\|DELETE'`. Switch back with `docker compose up -d`. |
 | Phone: *Network error*, Mac works | CORS or VPN. | Are you on the VPN? Is `webdav.yml` unchanged? |
+| `Refusing to run as uid …` | `sync.sh` was started as another user than the repository owner (typically `sudo`). | Run it from the owner's crontab, never with `sudo`. |
+| `Files in .git not owned by uid …` | An earlier run as root left root-owned files behind. | Run the `chown` command shown in the message, once. |
+| `Permission denied` on `$REPO_DIR` | A parent folder is not accessible (e.g. another app resets its folder to `700`). | Keep the repository outside other apps' data folders and mount it into them instead. |
 | Files on the server belong to the wrong user | `FILE_UID`/`FILE_GID` don't match. | `chown -R UID:GID $REPO_DIR` and fix `.env`. |
 
 ## Limits
