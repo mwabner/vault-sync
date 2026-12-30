@@ -37,6 +37,14 @@ exec 9>"$REPO_DIR/.git/vault-sync.lock"
 flock -n 9 || { echo "Already running, skipping this run."; exit 0; }
 
 cd "$REPO_DIR"
+
+# A dead connection must not hang the run: cron would not start the next one.
+# SSH keepalive drops it after about a minute, "timeout" is the hard limit for everything else.
+ssh_cmd="$(git config core.sshCommand || echo ssh)"
+export GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-$ssh_cmd -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4}"
+# 9>&- : a child that survives must not keep the lock
+net() { timeout "${GIT_TIMEOUT:-120}" git "$@" 9>&-; }
+
 python3 "$here/nfc_names.py" "$vault"
 
 git add -A
@@ -45,7 +53,7 @@ if ! git diff --cached --quiet; then
     echo "Committed local changes."
 fi
 
-if ! git fetch -q origin; then
+if ! net fetch -q origin; then
     echo "GitHub not reachable. Local changes are committed and will be pushed on the next run." >&2
     exit 1
 fi
@@ -56,6 +64,9 @@ if git rev-parse -q --verify "origin/$branch" >/dev/null && ! git rebase -q "ori
     exit 1
 fi
 
-git push -q origin "HEAD:$branch"
+if ! net push -q origin "HEAD:$branch"; then
+    echo "Push failed or took too long. Local changes are committed and will be pushed on the next run." >&2
+    exit 1
+fi
 echo "In sync with GitHub: $(git rev-parse --short HEAD)"
 touch "$here/.last-ok"   # read by check.sh
