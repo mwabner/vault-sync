@@ -32,7 +32,19 @@ echo u > "$tmp/server/vault/$nfd"
 run >/dev/null || fail "NFC run"
 git -C "$tmp/server" ls-files -z vault | tr '\0' '\n' | grep -qx "vault/$nfc" || fail "not stored as NFC"
 
-# 4. same line changed on both sides -> exit 1, nothing lost
+# 4. push hangs -> run is cut off, says why, and leaves no lock behind (even if a child survives)
+mkdir "$tmp/bin"
+printf '#!/bin/sh\nif [ "$1" = push ]; then setsid sleep 20 >/dev/null 2>&1 & exec sleep 20; fi\nexec %s "$@"\n' "$(command -v git)" > "$tmp/bin/git"
+chmod +x "$tmp/bin/git"
+echo h > "$tmp/server/vault/h.md"
+start=$SECONDS
+if PATH="$tmp/bin:$PATH" GIT_TIMEOUT=2 bash "$tmp/sync.sh" >"$tmp/hang.log" 2>&1; then fail "hanging push reported as success"; fi
+[ $((SECONDS - start)) -lt 15 ] || fail "hanging push not cut off"
+grep -q "Push failed" "$tmp/hang.log" || fail "no clear message for hanging push"
+run >"$tmp/next.log" 2>&1 || fail "run after hang"
+grep -q "In sync" "$tmp/next.log" || fail "lock left behind after hang"
+
+# 5. same line changed on both sides -> exit 1, nothing lost
 git -C "$tmp/laptop" pull -q origin main
 echo laptop > "$tmp/laptop/vault/a.md"; git -C "$tmp/laptop" commit -qam x; git -C "$tmp/laptop" push -q
 echo server > "$tmp/server/vault/a.md"
@@ -40,7 +52,7 @@ if run >/dev/null 2>&1; then fail "conflict not detected"; fi
 [ "$(git -C "$tmp/server" show HEAD:vault/a.md)" = server ] || fail "server version lost"
 [ -z "$(ls "$tmp/server/.git" | grep -i rebase || true)" ] || fail "rebase left behind"
 
-# 5. wrong owner -> refuses, and says why (needs root to change owners)
+# 6. wrong owner -> refuses, and says why (needs root to change owners)
 if [ "$(id -u)" = 0 ]; then
     chown 12345 "$tmp/server/.git"
     out="$(run 2>&1)" && fail "ran in a repo owned by someone else"
@@ -54,4 +66,4 @@ else
     echo "SKIP: owner checks need root"
 fi
 
-echo "OK: all 4 sync tests passed"
+echo "OK: all 5 sync tests passed"

@@ -162,6 +162,7 @@ Twin *folders* are merged automatically, as long as no file exists in both.
 | `CONFLICT: the same lines …` | The same lines were changed on the server and on GitHub. Nothing was overwritten. | `cd $REPO_DIR && git status`, merge the file, `git add`, `git commit`, run `sync.sh` again. |
 | `Both spellings exist …` | A note exists as NFC *and* NFD. | Compare the two files, keep one, delete the other, run `sync.sh` again. |
 | `GitHub not reachable` | Network or key problem. Your changes are safe on the server. | Check `ssh -T git@github.com`. The next run catches up. |
+| `Push failed or took too long` | The connection to GitHub stalled, or GitHub rejected the push. Your commits are safe on the server. | Usually nothing: the next run pushes again. If it keeps coming, check `ssh -T git@github.com`; for a very slow line raise `GIT_TIMEOUT`. |
 | Obsidian syncs, but nothing arrives on the server | See what the plugin really sends. | `WEBDAV_DEBUG=true docker compose up -d`, sync once, `docker compose logs webdav \| grep -E 'PUT\|MKCOL\|DELETE'`. Switch back with `docker compose up -d`. |
 | Phone: *Network error*, Mac works | CORS or VPN. | Are you on the VPN? Is `webdav.yml` unchanged? |
 | `Refusing to run as uid …` | `sync.sh` was started as another user than the repository owner (typically `sudo`). | Run it from the owner's crontab, never with `sudo`. |
