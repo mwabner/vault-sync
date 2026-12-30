@@ -17,4 +17,8 @@ touch -d '-61 minutes' "$tmp/.last-alert"; run; [ "$(count)" -eq 2 ] || fail "no
 touch "$tmp/.last-ok"; run; [ "$(count)" -eq 3 ] || fail "no recovery message"
 grep -q "OK again" "$tmp/sent.log" && [ ! -f "$tmp/.last-alert" ] || fail "recovery not recorded"
 run; [ "$(count)" -eq 3 ] || fail "recovery sent twice"
+# TZ from .env decides the time shown in the alert, with the zone name
+echo "TZ=Europe/Berlin" >> "$tmp/.env"
+rm -f "$tmp/.last-alert"; touch -d '2026-01-15 12:00 UTC' "$tmp/.last-ok"; : > "$tmp/sent.log"; run
+grep -q "since 2026-01-15 13:00 CET" "$tmp/sent.log" || fail "alert not in the configured time zone"
 echo "OK: all check tests passed"
