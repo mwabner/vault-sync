@@ -6,7 +6,7 @@ Sync an Obsidian vault between iPhone, Mac and your own server – with a full G
 No iCloud, no paid sync, no complicated plugin setup.
 
 ```
-  iPhone ─┐                                   ┌─ GitHub (history, backup, AI agents)
+  iPhone ─┐                                   ┌─ GitHub (history, backup)
           ├── WebDAV ── your server ── Git ───┤
   Mac ────┘                                   └─ NAS (nightly .tar.gz backup)
 ```
