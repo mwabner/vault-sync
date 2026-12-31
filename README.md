@@ -193,8 +193,6 @@ The sync test covers: first push, changes on both sides, NFD names, and a real c
 
 ## Status
 
-In daily use since December 2026: one vault, a Mac, an iPhone, a home server running ZimaOS and an AI agent that writes into its own folder.
-Built AI-assisted with Claude Code; design, review and testing by the author.
 
 ## License
 
